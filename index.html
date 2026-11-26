@@ -78,21 +78,24 @@ aside{position:relative}
 pre#fallback{display:none;white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;margin-top:10px}
 [hidden]{display:none!important}
 .okfx{position:fixed;left:50%;top:42%;z-index:40;transform:translate(-50%,-50%);width:200px;padding:22px 16px 18px;border-radius:24px;background:#0d8a4a;color:#fff;text-align:center;box-shadow:0 20px 50px #0007;pointer-events:none}
-.okfx.dup{background:#c66a00}.okfx.dup b{font-size:26px}
+.okfx.skip{background:#c66a00}.okfx.bad{background:#b3263a}.okfx.skip b,.okfx.bad b{font-size:28px}
 .okfx svg{width:64px;height:64px;display:block;margin:0 auto 6px}
 .okfx svg path{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:0}
 .okfx b{display:block;font-size:40px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
 .okfx small{display:block;font-size:14px;opacity:.9;margin-top:4px}
-.aim.ok{border-color:#2ee37a}.aim.dup{border-color:#ff9f1a}
+.aim.ok{border-color:#2ee37a}.aim.skip{border-color:#ff9f1a}.aim.bad{border-color:#ff4d6a}
 .chip.new{background:#d7f7e4;border-color:#0d8a4a;color:#111a33}
 @media(prefers-reduced-motion:no-preference){
 .okfx.go{animation:okPop 1.1s cubic-bezier(.2,.9,.3,1.2) both}
 .okfx.go svg path{animation:okDraw .45s .12s ease-out both}
-.aim.ok,.aim.dup{animation:aimPulse .5s ease-out}
+.aim.ok{animation:aimPulse .5s ease-out}.aim.skip,.aim.bad{animation:aimShake .45s ease-in-out}
+.okfx.go.skip,.okfx.go.bad{animation:okPop 1.3s cubic-bezier(.2,.9,.3,1.2) both,okShake .45s .18s ease-in-out}
 .chip.new{animation:chipIn .55s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes okPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(.96)}}
 @keyframes okDraw{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}
 @keyframes aimPulse{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes okShake{0%,100%{margin-left:0}20%{margin-left:-14px}40%{margin-left:12px}60%{margin-left:-8px}80%{margin-left:5px}}
+@keyframes aimShake{0%,100%{translate:0}25%{translate:-10px}50%{translate:9px}75%{translate:-5px}}
 @keyframes chipIn{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}}
 .gs{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .gs summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}
@@ -242,7 +245,7 @@ $('fields').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if
 
 $('tForm').addEventListener('submit',e=>{
   e.preventDefault();const v=$('tIn').value.trim();
-  if(v.replace(/\D/g,'').length>=14){$('tIn').value='';scanned(v);return}
+  if(v.replace(/\D/g,'').length>=8){$('tIn').value='';scanned(v);return}
   if(!v){const i=PRICES.indexOf(S.price);if(i<PRICES.length-1){S.price=PRICES[i+1];render()}return}
   const nums=v.split(/[\s,+]+/).map(t=>parseInt(t,10)).filter(n=>Number.isFinite(n)&&n>=0);
   if(!nums.length)return;
@@ -251,7 +254,7 @@ $('tForm').addEventListener('submit',e=>{
 });
 $('fForm').addEventListener('submit',e=>{
   e.preventDefault();const v=$('fIn').value.trim();
-  if(v.replace(/\D/g,'').length>=14){$('fIn').value='';scanned(v);return}
+  if(v.replace(/\D/g,'').length>=12){$('fIn').value='';scanned(v);return}
   if(!v){const i=FIELDS.findIndex(f=>f[0]===S.field);if(i<FIELDS.length-1){S.field=FIELDS[i+1][0];render()}return}
   const nums=v.replace(/\$/g,'').split(/[\s,]+/).map(t=>Number(t)).filter(n=>Number.isFinite(n));
   if(!nums.length)return;
@@ -378,7 +381,7 @@ function zxDecode(c){
   return null;
 }
 async function detect(c){
-  if(bd){try{const r=await bd.detect(c);const hit=r.find(x=>/\d{14}/.test(x.rawValue.replace(/\D/g,'')));if(hit)return hit.rawValue}catch(e){}}
+  if(bd){try{const r=await bd.detect(c);if(r.length){const hit=r.find(x=>parseTicket(x.rawValue));return(hit||r[0]).rawValue}}catch(e){}}
   return zxDecode(c);
 }
 function parseTicket(t){
@@ -394,14 +397,23 @@ function addScan(p){
   render();flash('tLive');const ch=$('tChips').lastElementChild;if(ch)ch.classList.add('new');return{dup:false,id};
 }
 let fxT=null;
-function fx(p,res){
-  const f=$('okFx'),a=document.querySelector('.aim');
-  f.classList.remove('go','dup');void f.offsetWidth;
-  if(res.dup){f.classList.add('dup');$('okIcon').setAttribute('d','M32 16v22M32 47v1');$('okNum').textContent='Already in';$('okSub').textContent=`$${res.price} list · book ${p.book}`}
-  else{$('okIcon').setAttribute('d','M16 33l11 11 21-23');$('okNum').textContent=String(p.ticket);$('okSub').textContent=`added to $${S.price}`}
-  f.hidden=false;f.classList.add('go');
-  if(a){a.classList.remove('ok','dup');void a.offsetWidth;a.classList.add(res.dup?'dup':'ok')}
-  clearTimeout(fxT);fxT=setTimeout(()=>{f.hidden=true;f.classList.remove('go');if(a)a.classList.remove('ok','dup')},1150);
+const ICON={ok:'M16 33l11 11 21-23',skip:'M18 18l28 28M46 18L18 46',bad:'M32 14v24M32 48v2'};
+function fx(kind,big,sub){
+  const f=$('okFx'),a=$('cam').hidden?null:document.querySelector('.aim');
+  f.classList.remove('go','ok','skip','bad');void f.offsetWidth;
+  $('okIcon').setAttribute('d',ICON[kind]);$('okNum').textContent=big;$('okSub').textContent=sub;
+  f.hidden=false;f.classList.add(kind,'go');
+  if(a){a.classList.remove('ok','skip','bad');void a.offsetWidth;a.classList.add(kind)}
+  if(navigator.vibrate)try{navigator.vibrate(kind==='ok'?60:[40,60,40])}catch(e){}
+  clearTimeout(fxT);fxT=setTimeout(()=>{f.hidden=true;f.classList.remove('go','ok','skip','bad');if(a)a.classList.remove('ok','skip','bad')},kind==='ok'?1150:1450);
+}
+/* one place that handles every scan, from camera, photo or scanner gun */
+function handleRaw(raw){
+  const p=parseTicket(raw);useTarget('t');
+  if(!p){fx('bad','Not a ticket','scan the lottery barcode');sMsg('That barcode is not a lottery ticket. Skipped.');return{kind:'bad'}}
+  const res=addScan(p);
+  if(res.dup){fx('skip','Skipped',`already in $${res.price} list`);sMsg(scanText(p,res));return{kind:'skip',p,res}}
+  fx('ok',String(p.ticket),`added to $${S.price}`);sMsg(scanText(p,res));return{kind:'ok',p,res};
 }
 function scanText(p,res){
   return res.dup?`Book ${p.book} is already in the $${res.price} list. Skipped.`:`Added ${p.ticket} to $${S.price} · book ${p.book}`;
@@ -454,16 +466,12 @@ if(!inFrame0()){
 function inFrame0(){try{return window.self!==window.top}catch(e){return true}}
 
 /* handheld scanner (USB or Bluetooth): it types the digits fast and presses Enter */
-function scanned(raw){
-  const p=parseTicket(raw);useTarget('t');
-  if(!p){sMsg('That barcode is not a lottery ticket.');return}
-  const res=addScan(p);fx(p,res);sMsg(scanText(p,res));
-}
+function scanned(raw){handleRaw(raw)}
 let kb='',kt=0;
 document.addEventListener('keydown',e=>{
   if(e.target&&(e.target.id==='tIn'||e.target.id==='fIn'||e.target.type==='date'))return;
   const now=Date.now();if(now-kt>120)kb='';kt=now;
-  if(e.key==='Enter'){if(kb.replace(/\D/g,'').length>=14){e.preventDefault();scanned(kb)}kb='';return}
+  if(e.key==='Enter'){if(kb.replace(/\D/g,'').length>=8){e.preventDefault();scanned(kb)}kb='';return}
   if(e.key&&e.key.length===1)kb+=e.key;
 });
 
@@ -482,44 +490,57 @@ $('scanFile').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   sMsg('Reading barcode…');
   let img;try{img=await loadImg(f)}catch(err){sMsg('Could not open that photo. Try again.');return}
-  let p=null;
-  outer:for(const m of [1600,1000,2400])for(const r of [0,1]){p=parseTicket(await detect(drawRot(img,m,r)));if(p)break outer}
-  if(!p){sMsg(window.ZXing||bd?'Could not read the barcode. Hold the phone closer, keep it steady and try again, or type the number.':'Scanner is still loading. Try again in a moment.');return}
-  const res=addScan(p);fx(p,res);sMsg(scanText(p,res));
+  let raw=null,any=null;
+  outer:for(const m of [1600,1000,2400])for(const r of [0,1]){const t=await detect(drawRot(img,m,r));if(t){any=any||t;if(parseTicket(t)){raw=t;break outer}}}
+  if(!raw&&any){handleRaw(any);return}
+  if(!raw){fx('bad','Not read','try again closer');sMsg(window.ZXing||bd?'Could not read the barcode. Hold the phone closer, keep it steady and try again, or type the number.':'Scanner is still loading. Try again in a moment.');return}
+  handleRaw(raw);
 });
 
 /* live mode (offline version in Safari or Chrome) */
-let stream=null,timer=null,pause=0;
+let stream=null,timer=null,pause=0,lastRaw='',lastSeen=0,camDenied=false,busy=false;
 const V=$('camV'),lc=document.createElement('canvas');
 function camPrices(){$('camPrices').innerHTML=PRICES.map(p=>`<button type="button" data-p="${p}" class="${S.price===p?'on':''}">$${p}</button>`).join('')}
 function camMsg(t){$('camMsg').textContent=t}
 async function startLive(){
-  if(inClaude||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return false;
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){stream=null;return false}
+  if(inClaude||camDenied||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return false;
+  if(stream)return true;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(e){stream=null;camDenied=true;sMsg('Camera is blocked. Allow camera access for this site in your phone settings, or tap Scan again to take a photo instead.');return'denied'}
+  lastRaw='';lastSeen=0;pause=0;
   V.srcObject=stream;$('cam').hidden=false;camPrices();camMsg(`Scanning $${S.price} books. Line up the barcode inside the box.`);
   try{await V.play()}catch(e){}
   loop();return true;
 }
-function stopLive(){clearTimeout(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;V.srcObject=null;$('cam').hidden=true}
+function stopLive(){clearTimeout(timer);timer=null;lastRaw='';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;V.srcObject=null;$('cam').hidden=true}
 async function loop(){
-  if(!stream)return;
+  if(!stream||busy)return;busy=true;try{
   const vw=V.videoWidth,vh=V.videoHeight;
   if(vw&&Date.now()>pause){
     const k=Math.min(1,1280/vw),y=vh*0.3,ch=vh*0.4;
     lc.width=Math.round(vw*k);lc.height=Math.round(ch*k);
     lc.getContext('2d',{willReadFrequently:true}).drawImage(V,0,y,vw,ch,0,0,lc.width,lc.height);
-    const p=parseTicket(await detect(lc));
-    if(p){const res=addScan(p);fx(p,res);camMsg(scanText(p,res)+(res.dup?'':'. Next book…'));sMsg(scanText(p,res));if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}pause=Date.now()+1500;camPrices()}
+    const raw=await detect(lc),now=Date.now();
+    if(raw&&stream){
+      /* the same barcode still in view: ignore it until it has been gone for 2 seconds */
+      const same=raw===lastRaw&&now-lastSeen<2000;lastSeen=now;
+      if(!same){lastRaw=raw;const r=handleRaw(raw);
+        camMsg(r.kind==='ok'?`Added ${r.p.ticket} to $${S.price}. Next book…`:r.kind==='skip'?`Skipped: book already in the $${r.res.price} list`:'Not a lottery barcode');
+        pause=now+(r.kind==='ok'?1200:900);camPrices()}
+    }
   }
-  timer=setTimeout(loop,200);
+  }finally{busy=false}
+  if(stream)timer=setTimeout(loop,200);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stopLive()});
 $('camPrices').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.price=+b.dataset.p;render();camPrices();camMsg(`Scanning $${S.price} books`)});
 $('camDone').addEventListener('click',stopLive);
 
 $('scanBtn').addEventListener('click',async()=>{
   useTarget('t');sMsg('');
   if(inClaude||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$('scanFile').click();return}
-  if(!(await startLive()))$('scanFile').click();
+  const r=await startLive();
+  if(r===false)$('scanFile').click();
 });
 
 render();

@@ -77,6 +77,27 @@ aside{position:relative}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
 pre#fallback{display:none;white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;margin-top:10px}
 [hidden]{display:none!important}
+.okfx{position:fixed;left:50%;top:42%;z-index:40;transform:translate(-50%,-50%);width:200px;padding:22px 16px 18px;border-radius:24px;background:#0d8a4a;color:#fff;text-align:center;box-shadow:0 20px 50px #0007;pointer-events:none}
+.okfx.dup{background:#c66a00}.okfx.dup b{font-size:26px}
+.okfx svg{width:64px;height:64px;display:block;margin:0 auto 6px}
+.okfx svg path{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:0}
+.okfx b{display:block;font-size:40px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.okfx small{display:block;font-size:14px;opacity:.9;margin-top:4px}
+.aim.ok{border-color:#2ee37a}.aim.dup{border-color:#ff9f1a}
+.chip.new{background:#d7f7e4;border-color:#0d8a4a;color:#111a33}
+@media(prefers-reduced-motion:no-preference){
+.okfx.go{animation:okPop 1.1s cubic-bezier(.2,.9,.3,1.2) both}
+.okfx.go svg path{animation:okDraw .45s .12s ease-out both}
+.aim.ok,.aim.dup{animation:aimPulse .5s ease-out}
+.chip.new{animation:chipIn .55s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes okPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(.96)}}
+@keyframes okDraw{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}
+@keyframes aimPulse{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes chipIn{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}}
+.gs{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.gs summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}
+.gs label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.gs input{width:100%;font-size:16px;padding:10px 12px;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
 .scan{background:var(--yel);border-color:var(--yel);color:#111a33;min-width:92px}
 .chip.sc{border-color:var(--blue)}
 .cam{position:fixed;inset:0;z-index:30;background:#000;color:#fff;display:flex;flex-direction:column}
@@ -133,10 +154,21 @@ pre#fallback{display:none;white-space:pre-wrap;background:var(--card);border:1px
     <button class="btn ghost" id="undo" type="button">Undo last</button>
     <button class="btn" id="print" type="button">Print</button>
     <button class="btn ghost" id="copy" type="button">Copy slip</button>
+    <button class="btn" id="sendSheet" type="button" hidden>Send to Sheet</button>
     <button class="btn warn" id="clear" type="button">Clear all</button>
   </div>
   <pre id="fallback"></pre>
   <p class="note" id="pMsg" role="status"></p>
+  <details class="gs" id="gsBox" hidden>
+    <summary>Google Sheet settings</summary>
+    <p class="hint">Paste the web app address and secret key from your Apps Script setup. They are kept on this phone only.</p>
+    <label for="gsUrl">Web app address</label>
+    <input id="gsUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
+    <label for="gsKey">Secret key</label>
+    <input id="gsKey" type="password" autocomplete="off" spellcheck="false">
+    <div class="row"><button class="btn" id="gsSave" type="button">Save</button><button class="btn ghost" id="gsForget" type="button">Remove from this phone</button></div>
+    <p class="note" id="gsMsg" role="status"></p>
+  </details>
   <p class="note">Tap any number to remove it. Your entries stay on this phone until you press Clear all.</p>
 </main>
 
@@ -155,6 +187,7 @@ pre#fallback{display:none;white-space:pre-wrap;background:var(--card);border:1px
     <button type="button" class="btn" id="camDone">Done</button>
   </div>
 </div>
+<div class="okfx" id="okFx" hidden aria-live="polite"><svg viewBox="0 0 64 64" aria-hidden="true"><path id="okIcon" d="M16 33l11 11 21-23"/></svg><b id="okNum"></b><small id="okSub"></small></div>
 <aside><div class="slipwrap"><div class="slip" id="slip"></div></div></aside>
 </div>
 
@@ -358,18 +391,73 @@ function addScan(p){
   const id=p.book;
   for(const pr of PRICES){if(S.tags[pr].includes(id))return{dup:true,price:pr,id}}
   S.books[S.price].push(p.ticket);S.tags[S.price].push(id);S.hist.push({k:'b',key:S.price});
-  render();flash('tLive');return{dup:false,id};
+  render();flash('tLive');const ch=$('tChips').lastElementChild;if(ch)ch.classList.add('new');return{dup:false,id};
+}
+let fxT=null;
+function fx(p,res){
+  const f=$('okFx'),a=document.querySelector('.aim');
+  f.classList.remove('go','dup');void f.offsetWidth;
+  if(res.dup){f.classList.add('dup');$('okIcon').setAttribute('d','M32 16v22M32 47v1');$('okNum').textContent='Already in';$('okSub').textContent=`$${res.price} list · book ${p.book}`}
+  else{$('okIcon').setAttribute('d','M16 33l11 11 21-23');$('okNum').textContent=String(p.ticket);$('okSub').textContent=`added to $${S.price}`}
+  f.hidden=false;f.classList.add('go');
+  if(a){a.classList.remove('ok','dup');void a.offsetWidth;a.classList.add(res.dup?'dup':'ok')}
+  clearTimeout(fxT);fxT=setTimeout(()=>{f.hidden=true;f.classList.remove('go');if(a)a.classList.remove('ok','dup')},1150);
 }
 function scanText(p,res){
   return res.dup?`Book ${p.book} is already in the $${res.price} list. Skipped.`:`Added ${p.ticket} to $${S.price} · book ${p.book}`;
 }
 const sMsg=t=>{$('scanMsg').textContent=t};
 
+/* ---- Google Sheet (works in the offline version, not inside the Claude app) ---- */
+const GS='lotto-sheet',OB='lotto-outbox';
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const gsMsg=t=>{$('gsMsg').textContent=t};
+function gsCfg(){const c=ls.get(GS);return c&&c.url&&c.key?c:null}
+function payload(){
+  const t={},a={};PRICES.forEach(p=>{const n=sum(S.books[p]);t[p]=n;a[p]=n*p});
+  const f={};FIELDS.forEach(([k])=>{f[k]=r2(sum(S.fin[k]))});
+  return{date:S.date,tickets:t,amounts:a,stock:stockTotal(),act:f.act,val:f.val,bal:f.bal,sale:f.sale};
+}
+async function post(cfg,data){
+  const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,data}),redirect:'follow',cache:'no-store'});
+  const j=await r.json();
+  if(!j||!j.ok){const e=new Error(j&&j.error||'failed');e.hard=true;throw e}
+  return j;
+}
+async function flush(){
+  const cfg=gsCfg(),box=ls.get(OB)||{};const ds=Object.keys(box);
+  if(!cfg||!ds.length||!navigator.onLine)return;
+  for(const d of ds){try{await post(cfg,box[d]);delete box[d];ls.set(OB,box);$('pMsg').textContent=`Sent ${d} to the Sheet.`}catch(e){if(e.hard){$('pMsg').textContent=`Sheet refused ${d}: ${e.message}. Check the settings.`}return}}
+}
+if(!inFrame0()){
+  $('sendSheet').hidden=false;$('gsBox').hidden=false;
+  const c=ls.get(GS);if(c){$('gsUrl').value=c.url||'';$('gsKey').value=c.key||''}
+  $('gsSave').addEventListener('click',()=>{
+    const url=$('gsUrl').value.trim(),key=$('gsKey').value.trim();
+    if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){gsMsg('That address should look like https://script.google.com/macros/s/…/exec');return}
+    if(key.length<20){gsMsg('The secret key looks too short. Copy it again from Apps Script.');return}
+    ls.set(GS,{url,key});gsMsg('Saved on this phone.');flush();
+  });
+  $('gsForget').addEventListener('click',()=>{ls.del(GS);$('gsUrl').value='';$('gsKey').value='';gsMsg('Removed from this phone.')});
+  $('sendSheet').addEventListener('click',async()=>{
+    const cfg=gsCfg(),m=$('pMsg'),b=$('sendSheet');
+    if(!cfg){$('gsBox').open=true;m.textContent='Add your Google Sheet settings first.';$('gsBox').scrollIntoView({behavior:'smooth'});return}
+    const data=payload();b.disabled=true;m.textContent='Sending…';
+    try{const j=await post(cfg,data);m.textContent=`Sent to the Sheet (${j.action==='updated'?'updated':'added'} ${data.date}).`;const box=ls.get(OB)||{};delete box[data.date];ls.set(OB,box)}
+    catch(e){
+      if(e.hard){m.textContent=`The Sheet refused it: ${e.message}. Check the address and secret key.`}
+      else{const box=ls.get(OB)||{};box[data.date]=data;ls.set(OB,box);m.textContent='No connection. Saved on this phone and will send automatically when you are back online.'}
+    }finally{b.disabled=false}
+  });
+  addEventListener('online',flush);setTimeout(flush,1500);
+}
+function inFrame0(){try{return window.self!==window.top}catch(e){return true}}
+
 /* handheld scanner (USB or Bluetooth): it types the digits fast and presses Enter */
 function scanned(raw){
   const p=parseTicket(raw);useTarget('t');
   if(!p){sMsg('That barcode is not a lottery ticket.');return}
-  sMsg(scanText(p,addScan(p)));
+  const res=addScan(p);fx(p,res);sMsg(scanText(p,res));
 }
 let kb='',kt=0;
 document.addEventListener('keydown',e=>{
@@ -397,7 +485,7 @@ $('scanFile').addEventListener('change',async e=>{
   let p=null;
   outer:for(const m of [1600,1000,2400])for(const r of [0,1]){p=parseTicket(await detect(drawRot(img,m,r)));if(p)break outer}
   if(!p){sMsg(window.ZXing||bd?'Could not read the barcode. Hold the phone closer, keep it steady and try again, or type the number.':'Scanner is still loading. Try again in a moment.');return}
-  sMsg(scanText(p,addScan(p)));
+  const res=addScan(p);fx(p,res);sMsg(scanText(p,res));
 });
 
 /* live mode (offline version in Safari or Chrome) */
@@ -421,7 +509,7 @@ async function loop(){
     lc.width=Math.round(vw*k);lc.height=Math.round(ch*k);
     lc.getContext('2d',{willReadFrequently:true}).drawImage(V,0,y,vw,ch,0,0,lc.width,lc.height);
     const p=parseTicket(await detect(lc));
-    if(p){const res=addScan(p);camMsg(scanText(p,res)+(res.dup?'':'. Next book…'));sMsg(scanText(p,res));if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}pause=Date.now()+1500;camPrices()}
+    if(p){const res=addScan(p);fx(p,res);camMsg(scanText(p,res)+(res.dup?'':'. Next book…'));sMsg(scanText(p,res));if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}pause=Date.now()+1500;camPrices()}
   }
   timer=setTimeout(loop,200);
 }

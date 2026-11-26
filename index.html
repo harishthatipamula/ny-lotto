@@ -209,7 +209,7 @@ $('fields').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if
 
 $('tForm').addEventListener('submit',e=>{
   e.preventDefault();const v=$('tIn').value.trim();
-  if(v.replace(/\D/g,'').length>=13){$('tIn').value='';scanned(v);return}
+  if(v.replace(/\D/g,'').length>=14){$('tIn').value='';scanned(v);return}
   if(!v){const i=PRICES.indexOf(S.price);if(i<PRICES.length-1){S.price=PRICES[i+1];render()}return}
   const nums=v.split(/[\s,+]+/).map(t=>parseInt(t,10)).filter(n=>Number.isFinite(n)&&n>=0);
   if(!nums.length)return;
@@ -218,7 +218,7 @@ $('tForm').addEventListener('submit',e=>{
 });
 $('fForm').addEventListener('submit',e=>{
   e.preventDefault();const v=$('fIn').value.trim();
-  if(v.replace(/\D/g,'').length>=13){$('fIn').value='';scanned(v);return}
+  if(v.replace(/\D/g,'').length>=14){$('fIn').value='';scanned(v);return}
   if(!v){const i=FIELDS.findIndex(f=>f[0]===S.field);if(i<FIELDS.length-1){S.field=FIELDS[i+1][0];render()}return}
   const nums=v.replace(/\$/g,'').split(/[\s,]+/).map(t=>Number(t)).filter(n=>Number.isFinite(n));
   if(!nums.length)return;
@@ -345,22 +345,23 @@ function zxDecode(c){
   return null;
 }
 async function detect(c){
-  if(bd){try{const r=await bd.detect(c);const hit=r.find(x=>/\d{13}/.test(x.rawValue.replace(/\D/g,'')));if(hit)return hit.rawValue}catch(e){}}
+  if(bd){try{const r=await bd.detect(c);const hit=r.find(x=>/\d{14}/.test(x.rawValue.replace(/\D/g,'')));if(hit)return hit.rawValue}catch(e){}}
   return zxDecode(c);
 }
 function parseTicket(t){
   const d=String(t||'').replace(/\D/g,'');
-  if(d.length<13)return null;
-  return{game:d.slice(0,4),book:d.slice(4,10),ticket:parseInt(d.slice(10,13),10)};
+  if(d.length<14)return null;
+  /* closing number = digits 12, 13 and 14 of the scanned barcode */
+  return{book:d.slice(0,11),ticket:parseInt(d.slice(11,14),10)};
 }
 function addScan(p){
-  const id=p.game+'-'+p.book;
+  const id=p.book;
   for(const pr of PRICES){if(S.tags[pr].includes(id))return{dup:true,price:pr,id}}
   S.books[S.price].push(p.ticket);S.tags[S.price].push(id);S.hist.push({k:'b',key:S.price});
   render();flash('tLive');return{dup:false,id};
 }
 function scanText(p,res){
-  return res.dup?`Book ${p.book} is already in the $${res.price} list. Skipped.`:`Added ${p.ticket} to $${S.price} · game ${p.game}, book ${p.book}`;
+  return res.dup?`Book ${p.book} is already in the $${res.price} list. Skipped.`:`Added ${p.ticket} to $${S.price} · book ${p.book}`;
 }
 const sMsg=t=>{$('scanMsg').textContent=t};
 
@@ -374,7 +375,7 @@ let kb='',kt=0;
 document.addEventListener('keydown',e=>{
   if(e.target&&(e.target.id==='tIn'||e.target.id==='fIn'||e.target.type==='date'))return;
   const now=Date.now();if(now-kt>120)kb='';kt=now;
-  if(e.key==='Enter'){if(kb.replace(/\D/g,'').length>=13){e.preventDefault();scanned(kb)}kb='';return}
+  if(e.key==='Enter'){if(kb.replace(/\D/g,'').length>=14){e.preventDefault();scanned(kb)}kb='';return}
   if(e.key&&e.key.length===1)kb+=e.key;
 });
 

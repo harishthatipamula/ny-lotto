@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lotto Closing</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lotto Closing">
+<meta name="theme-color" content="#1239a6">
+<style>
+/* VOICE: a counter tool for end of day, plain and fast, nothing to read twice
+   IDEA: the torn paper closing slip, filled in for you as you type
+   PICTURE: the slip itself, live, in the same layout as the handwritten one
+   COLOUR and TYPE: NY lottery blue band, yellow for the selected price, white paper; Libre Franklin throughout
+   LAYOUT: entry on the left, slip on the right; on a phone entry first, slip below, total always in the header */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1430);--ink:light-dark(#111a33,#eef1fa);--mute:light-dark(#5a6480,#a7b0c9);--line:light-dark(#d9deea,#28345c);--card:light-dark(#f7f8fc,#121d40);--blue:#1239a6;--yel:#ffd21f;--paper:light-dark(#fffefa,#f6f2e6);--pink:light-dark(#c4123f,#ff6b8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+header{background:var(--blue);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:22px;font-weight:800;line-height:1.1}
+.tot{display:flex;align-items:baseline;gap:8px;font-size:14px}
+.tot b{font-size:clamp(22px,5vw,30px);color:var(--yel);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hd-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=date]{background:#fff2;border:1px solid #fff6;border-radius:8px;padding:6px 8px;color:#fff;min-height:40px;font-size:16px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px;padding:22px max(4vw,16px) 40px;max-width:1240px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+section.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:20px}
+h2{margin:0 0 4px;font-size:19px;font-weight:800}
+.hint{margin:0 0 14px;color:var(--mute);font-size:14px}
+.chips-sel{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.chips-sel.f4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:520px){.chips-sel{grid-template-columns:repeat(4,minmax(0,1fr))}.chips-sel.f4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sel{min-height:56px;border:2px solid var(--line);background:var(--bg);border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:4px}
+.sel b{font-size:20px;font-weight:800}.sel small{font-size:12px;color:var(--mute)}
+.sel.on{background:var(--yel);border-color:var(--yel);color:#111a33}.sel.on small{color:#3a3a20}
+.sel:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible{outline:3px solid #5b8cff;outline-offset:2px}
+form{display:flex;gap:8px}
+form input{flex:1;font-size:22px;font-weight:600;padding:10px 14px;min-height:56px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-variant-numeric:tabular-nums}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--blue);background:var(--blue);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+form .btn{min-height:56px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.warn{border-color:var(--pink);color:var(--pink);background:transparent}
+.btn.warn.arm{background:var(--pink);color:#fff}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pad button{min-height:56px;border:1px solid var(--line);background:var(--bg);border-radius:12px;font-size:24px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.pad button:active{background:var(--line)}
+.pad .fn{background:var(--card);color:var(--mute)}
+.pad .ent{grid-column:span 2;background:var(--blue);border-color:var(--blue);color:#fff;font-size:20px;font-weight:800}
+.pad button:focus-visible{outline:3px solid #5b8cff;outline-offset:2px}
+.live{margin:12px 0 8px;font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.live b{color:var(--ink);font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:36px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:15px;font-variant-numeric:tabular-nums;cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--pink);text-decoration:line-through}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+aside{position:relative}
+@media(min-width:861px){aside .slipwrap{position:sticky;top:90px}}
+.slip{background:var(--paper);color:#222;border-radius:4px;padding:26px 22px 30px;box-shadow:0 1px 0 #0001,0 10px 30px #0b143033;font-variant-numeric:tabular-nums;clip-path:polygon(0 8px,6% 0,13% 6px,22% 1px,31% 7px,42% 2px,53% 8px,64% 1px,75% 6px,86% 0,94% 7px,100% 2px,100% calc(100% - 6px),92% 100%,81% calc(100% - 7px),70% calc(100% - 1px),58% calc(100% - 8px),47% calc(100% - 2px),35% calc(100% - 7px),24% 100%,12% calc(100% - 6px),0 calc(100% - 1px))}
+.sdate{font-size:17px;color:#555;margin-bottom:10px}
+.sl{display:grid;grid-template-columns:3.2em 1.2em minmax(0,1fr) 1.2em minmax(0,1.2fr);align-items:end;font-size:19px;padding:5px 0}
+.sl .p{font-size:22px;text-align:right}
+.sl .x,.sl .e{text-align:center;color:#666}
+.sl .c,.sl .t{border-bottom:1.5px solid #888;text-align:center;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl .t{font-weight:700}
+.sl.zero .c,.sl.zero .t{color:#aaa}
+.stot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid #222;margin-top:12px;padding-top:8px;font-weight:800;font-size:20px}
+.stot span:first-child{font-weight:700}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:18px;font-size:19px}
+.fl .v{border-bottom:1.5px solid #888;text-align:right;padding:0 6px;font-weight:700;white-space:nowrap}
+.fl .n{font-size:21px;min-width:5.2em}
+.br{font-size:13px;color:#777;text-align:right;padding-right:calc(5.2em + 20px);margin-top:2px;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+pre#fallback{display:none;white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;margin-top:10px}
+[hidden]{display:none!important}
+.scan{background:var(--yel);border-color:var(--yel);color:#111a33;min-width:92px}
+.chip.sc{border-color:var(--blue)}
+.cam{position:fixed;inset:0;z-index:30;background:#000;color:#fff;display:flex;flex-direction:column}
+.cam video{flex:1;width:100%;min-height:0;object-fit:cover}
+.aim{position:absolute;left:7%;right:7%;top:38%;height:18%;border:3px solid var(--yel);border-radius:12px;pointer-events:none;box-shadow:0 0 0 999px #0006}
+.camTop{position:absolute;top:0;left:0;right:0;padding:max(14px,env(safe-area-inset-top)) 16px 14px;text-align:center;font-weight:700;font-size:17px;background:linear-gradient(#000c,#0000)}
+.camBar{padding:12px 12px max(14px,env(safe-area-inset-bottom));background:#000;display:grid;gap:10px}
+.camPrices{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.camPrices button{min-height:44px;border-radius:10px;border:1px solid #fff5;background:#111;color:#fff;font-weight:800;font-size:16px}
+.camPrices button.on{background:var(--yel);color:#111a33;border-color:var(--yel)}
+.camBar .btn{width:100%}
+@media print{header,main,.note{display:none!important}.wrap{display:block;padding:0}.slip{box-shadow:none;clip-path:none;max-width:420px;margin:0 auto}}
+@media(prefers-reduced-motion:no-preference){.flash{animation:fl .5s ease}@keyframes fl{from{background:var(--yel)}}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js" defer></script></head><body>
+<header>
+  <h1>Lotto closing</h1>
+  <div class="hd-r">
+    <div class="tot">Closing stock <b id="hTot">$0</b></div>
+    <input type="date" id="date" aria-label="Date">
+  </div>
+</header>
+
+<div class="wrap">
+<main>
+  <section class="box">
+    <h2>1. Ticket books</h2>
+    <p class="hint">Pick a price, then scan the barcode on the top ticket of each book with your scanner or the Scan button, or type the closing number and press Enter. Press Enter on an empty box to go to the next price.</p>
+    <div class="chips-sel" id="prices"></div>
+    <form id="tForm" autocomplete="off">
+      <input id="tIn" inputmode="none" enterkeyhint="enter" placeholder="Closing number" aria-label="Closing number">
+      <button type="button" class="btn scan" id="scanBtn">Scan</button>
+    </form>
+    <input type="file" id="scanFile" accept="image/*" capture="environment" hidden>
+    <div class="live" id="scanMsg" role="status"></div>
+    <div id="tPad"></div>
+    <div class="live" id="tLive"></div>
+    <div class="chips" id="tChips"></div>
+  </section>
+
+  <section class="box">
+    <h2>2. Terminal reports</h2>
+    <p class="hint">Pick a line, type each terminal's number and press Enter. Press − first to subtract, for example −25.</p>
+    <div class="chips-sel f4" id="fields"></div>
+    <form id="fForm" autocomplete="off">
+      <input id="fIn" inputmode="none" enterkeyhint="enter" placeholder="Amount" aria-label="Amount">
+    </form>
+    <div id="fPad"></div>
+    <div class="live" id="fLive"></div>
+    <div class="chips" id="fChips"></div>
+  </section>
+
+  <div class="row">
+    <button class="btn ghost" id="undo" type="button">Undo last</button>
+    <button class="btn" id="print" type="button">Print</button>
+    <button class="btn ghost" id="copy" type="button">Copy slip</button>
+    <button class="btn warn" id="clear" type="button">Clear all</button>
+  </div>
+  <pre id="fallback"></pre>
+  <p class="note" id="pMsg" role="status"></p>
+  <p class="note">Tap any number to remove it. Your entries stay on this phone until you press Clear all.</p>
+</main>
+
+<div class="pad" id="pad">
+  <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="bk" class="fn" aria-label="Backspace">⌫</button>
+  <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="-" class="fn" aria-label="Minus">−</button>
+  <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="." class="fn">.</button>
+  <button type="button" data-k="c" class="fn" aria-label="Clear box">C</button><button type="button" data-k="0">0</button><button type="button" data-k="ent" class="ent">Enter</button>
+</div>
+<div class="cam" id="cam" hidden>
+  <video id="camV" playsinline muted autoplay></video>
+  <div class="aim"></div>
+  <div class="camTop" id="camMsg">Line up the barcode inside the box</div>
+  <div class="camBar">
+    <div class="camPrices" id="camPrices"></div>
+    <button type="button" class="btn" id="camDone">Done</button>
+  </div>
+</div>
+<aside><div class="slipwrap"><div class="slip" id="slip"></div></div></aside>
+</div>
+
+<script>
+{
+const PRICES=[30,20,10,5,3,2,1];
+const FIELDS=[['act','Activation'],['val','Validation'],['bal','Balance'],['sale','Sale']];
+const KEY='lotto-closing-v1';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const blank=()=>({date:today(),books:Object.fromEntries(PRICES.map(p=>[p,[]])),fin:{act:[],val:[],bal:[],sale:[]},price:30,field:'act',hist:[],tags:Object.fromEntries(PRICES.map(p=>[p,[]]))});
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.books||!S.fin)S=blank();
+if(!S.tags)S.tags={};PRICES.forEach(p=>{if(!S.tags[p])S.tags[p]=[];while(S.tags[p].length<S.books[p].length)S.tags[p].push('')});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const r2=n=>Math.round(n*100)/100;
+const num=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+const usd=n=>(n<0?'-$':'$')+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const amt=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const signed=a=>a.map((v,i)=>i===0?num(v):(v<0?' − '+num(-v):' + '+num(v))).join('');
+const stockTotal=()=>PRICES.reduce((t,p)=>t+sum(S.books[p])*p,0);
+const fname=k=>FIELDS.find(f=>f[0]===k)[1];
+
+function renderPrices(){
+  $('prices').innerHTML=PRICES.map(p=>{const n=S.books[p].length;return `<button type="button" class="sel${S.price===p?' on':''}" data-p="${p}"><b>$${p}</b><small>${n} book${n===1?'':'s'}</small></button>`}).join('');
+}
+function renderTickets(){
+  const a=S.books[S.price],s=sum(a);
+  $('tLive').innerHTML=a.length?`$${S.price} books: ${signed(a)} = <b>${num(s)}</b> × $${S.price} = <b>${usd(s*S.price)}</b>`:`No $${S.price} books entered yet.`;
+  $('tChips').innerHTML=a.length?a.map((v,i)=>{const t=S.tags[S.price][i];return `<button type="button" class="chip${t?' sc':''}" data-i="${i}" aria-label="Remove ${v}"${t?` title="Book ${t}"`:''}>${v}</button>`}).join(''):'';
+}
+function renderFields(){
+  $('fields').innerHTML=FIELDS.map(([k,l])=>{const n=S.fin[k].length;return `<button type="button" class="sel${S.field===k?' on':''}" data-f="${k}"><b style="font-size:16px">${l}</b><small>${n?amt(r2(sum(S.fin[k]))):'—'}</small></button>`}).join('');
+  const a=S.fin[S.field],s=r2(sum(a));
+  $('fLive').innerHTML=a.length?`${fname(S.field)}: ${signed(a)} = <b>${amt(s)}</b>`:`No ${fname(S.field).toLowerCase()} numbers yet.`;
+  $('fChips').innerHTML=a.map((v,i)=>`<button type="button" class="chip" data-i="${i}" aria-label="Remove ${v}">${v<0?'−'+num(-v):num(v)}</button>`).join('');
+}
+function fmtDate(s){const d=new Date(s+'T12:00');return isNaN(d)?s:d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})}
+function renderSlip(){
+  const rows=PRICES.map(p=>{const s=sum(S.books[p]);return `<div class="sl${s?'':' zero'}"><span class="p">${p}</span><span class="x">×</span><span class="c">${s?num(s):'&nbsp;'}</span><span class="e">=</span><span class="t">${s?num(s*p):'&nbsp;'}</span></div>`}).join('');
+  const fin=FIELDS.map(([k,l])=>{const a=S.fin[k];return `<div class="fl"><span class="v">${a.length?amt(r2(sum(a))):'&nbsp;'}</span><span class="n">${l}</span></div>${a.length>1?`<div class="br">${signed(a)}</div>`:''}`}).join('');
+  $('slip').innerHTML=`<div class="sdate">${fmtDate(S.date)}</div>${rows}<div class="stot"><span>Closing stock</span><span>${usd(stockTotal())}</span></div>${fin}`;
+  $('hTot').textContent=usd(stockTotal());
+}
+function render(){renderPrices();renderTickets();renderFields();renderSlip();$('date').value=S.date;save()}
+
+function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}
+
+$('prices').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.price=+b.dataset.p;render();$('tIn').focus()});
+$('fields').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;S.field=b.dataset.f;render();$('fIn').focus()});
+
+$('tForm').addEventListener('submit',e=>{
+  e.preventDefault();const v=$('tIn').value.trim();
+  if(v.replace(/\D/g,'').length>=13){$('tIn').value='';scanned(v);return}
+  if(!v){const i=PRICES.indexOf(S.price);if(i<PRICES.length-1){S.price=PRICES[i+1];render()}return}
+  const nums=v.split(/[\s,+]+/).map(t=>parseInt(t,10)).filter(n=>Number.isFinite(n)&&n>=0);
+  if(!nums.length)return;
+  nums.forEach(n=>{S.books[S.price].push(n);S.tags[S.price].push('');S.hist.push({k:'b',key:S.price})});
+  $('tIn').value='';render();flash('tLive');$('tIn').focus();
+});
+$('fForm').addEventListener('submit',e=>{
+  e.preventDefault();const v=$('fIn').value.trim();
+  if(v.replace(/\D/g,'').length>=13){$('fIn').value='';scanned(v);return}
+  if(!v){const i=FIELDS.findIndex(f=>f[0]===S.field);if(i<FIELDS.length-1){S.field=FIELDS[i+1][0];render()}return}
+  const nums=v.replace(/\$/g,'').split(/[\s,]+/).map(t=>Number(t)).filter(n=>Number.isFinite(n));
+  if(!nums.length)return;
+  nums.forEach(n=>{S.fin[S.field].push(r2(n));S.hist.push({k:'f',key:S.field})});
+  $('fIn').value='';render();flash('fLive');$('fIn').focus();
+});
+
+function dropHist(k,key){for(let i=S.hist.length-1;i>=0;i--){if(S.hist[i].k===k&&S.hist[i].key==key){S.hist.splice(i,1);return}}}
+$('tChips').addEventListener('click',e=>{const c=e.target.closest('[data-i]');if(!c)return;S.books[S.price].splice(+c.dataset.i,1);S.tags[S.price].splice(+c.dataset.i,1);dropHist('b',S.price);render()});
+$('fChips').addEventListener('click',e=>{const c=e.target.closest('[data-i]');if(!c)return;S.fin[S.field].splice(+c.dataset.i,1);dropHist('f',S.field);render()});
+
+$('undo').addEventListener('click',()=>{
+  const h=S.hist.pop();if(!h)return;
+  if(h.k==='b'){S.books[h.key].pop();S.tags[h.key].pop();S.price=+h.key}else{S.fin[h.key].pop();S.field=h.key}
+  render();
+});
+
+$('date').addEventListener('change',e=>{S.date=e.target.value||today();render()});
+
+function slipText(){
+  const L=[`Lotto closing - ${fmtDate(S.date)}`,''];
+  PRICES.forEach(p=>{const s=sum(S.books[p]);L.push(`${p} x ${s} = ${s*p}`)});
+  L.push(`Closing stock = ${usd(stockTotal())}`,'');
+  FIELDS.forEach(([k,l])=>{const a=S.fin[k];L.push(`${l}: ${a.length?amt(r2(sum(a))):'-'}${a.length>1?`  (${signed(a).replace(/−/g,'-')})`:''}`)});
+  return L.join('\n');
+}
+$('copy').addEventListener('click',async()=>{
+  const t=slipText(),b=$('copy');
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied';$('fallback').style.display='none'}
+  catch(err){const p=$('fallback');p.textContent=t;p.style.display='block';const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Select & copy below'}
+  setTimeout(()=>b.textContent='Copy slip',2000);
+});
+
+function slipPdf(){
+  const {jsPDF}=window.jspdf;const d=new jsPDF({unit:'pt',format:'letter'});
+  const X=90,R=520;let y=80;
+  d.setFont('helvetica','bold');d.setFontSize(22);d.text('Lotto closing',X,y);
+  d.setFont('helvetica','normal');d.setFontSize(13);d.text(fmtDate(S.date),R,y,{align:'right'});y+=40;
+  d.setFontSize(18);
+  PRICES.forEach(p=>{const s=sum(S.books[p]);
+    d.setFont('helvetica','bold');d.text(String(p),X+30,y,{align:'right'});
+    d.setFont('helvetica','normal');d.text('x',X+55,y);
+    d.text(num(s),X+170,y,{align:'center'});d.line(X+90,y+5,X+250,y+5);
+    d.text('=',X+280,y);d.setFont('helvetica','bold');d.text(num(s*p),X+370,y,{align:'center'});d.line(X+300,y+5,R-60,y+5);
+    y+=34});
+  d.setLineWidth(1.5);d.line(X,y-10,R,y-10);y+=14;
+  d.setFontSize(20);d.text('Closing stock',X,y);d.text(usd(stockTotal()),R,y,{align:'right'});y+=50;
+  d.setLineWidth(.6);
+  FIELDS.forEach(([k,l])=>{const a=S.fin[k];
+    d.setFont('helvetica','bold');d.setFontSize(18);d.text(a.length?amt(r2(sum(a))):'',X+200,y,{align:'right'});d.line(X,y+5,X+210,y+5);
+    d.setFont('helvetica','normal');d.text(l,X+230,y);
+    if(a.length>1){y+=20;d.setFontSize(12);d.setTextColor(110);d.text(signed(a).replace(/−/g,'-'),X+200,y,{align:'right'});d.setTextColor(0)}
+    y+=40});
+  return d.output('blob');
+}
+let dl=null;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function getDl(){
+  if(dl)return dl;
+  for(let i=0;i<30&&!(window.claude&&window.claude.use);i++)await wait(100);
+  try{dl=(window.claude&&window.claude.use)?await window.claude.use('downloads'):null}catch(e){dl=null}
+  return dl;
+}
+getDl();
+$('print').addEventListener('click',async()=>{
+  const m=$('pMsg'),b=$('print');
+  if(!(window.claude&&window.claude.use)){m.textContent='';try{window.print()}catch(e){m.textContent='Use your browser menu → Print.'}return}
+  m.textContent='Making the print file…';b.disabled=true;
+  try{
+    const d=await getDl();
+    if(!d){m.textContent='Printing is not available in this view. Open the page from its link in Safari or Chrome and try again, or use Copy slip.';return}
+    const pdf=!!window.jspdf;
+    const r=await d.save(pdf?{filename:`lotto-closing-${S.date}.pdf`,data:slipPdf()}:{filename:`lotto-closing-${S.date}.txt`,data:slipText()});
+    m.textContent=r&&r.status==='delivered'?'':'Saved. Open the file, tap Share, then Print.';
+  }catch(e){
+    const c=e&&e.code;
+    m.textContent=c==='declined'?'':c==='host_unavailable'?'This app cannot save files. Open the page in Safari or Chrome to print.':c==='rate_limited'?'Please wait a moment and tap Print again.':'Could not make the print file'+(c?' ('+c+')':'')+'. Use Copy slip for now.';
+  }finally{b.disabled=false}
+});
+
+let armT=null;
+$('clear').addEventListener('click',()=>{
+  const b=$('clear');
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again to clear';armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='Clear all'},3000);return}
+  clearTimeout(armT);b.classList.remove('arm');b.textContent='Clear all';
+  S=blank();save();try{location.reload()}catch(e){}$('fallback').style.display='none';$('pMsg').textContent='';useTarget('t');render();window.scrollTo({top:0});
+});
+
+let tgt='t';
+const coarse=matchMedia('(pointer:coarse)').matches;
+if(coarse){$('tIn').readOnly=true;$('fIn').readOnly=true}
+function useTarget(t){tgt=t;$(t+'Pad').appendChild($('pad'))}
+useTarget('t');
+$('tIn').addEventListener('focus',()=>useTarget('t'));$('fIn').addEventListener('focus',()=>useTarget('f'));
+$('tIn').addEventListener('click',()=>useTarget('t'));$('fIn').addEventListener('click',()=>useTarget('f'));
+$('prices').addEventListener('click',()=>useTarget('t'));$('fields').addEventListener('click',()=>useTarget('f'));
+$('pad').addEventListener('mousedown',e=>e.preventDefault());
+$('pad').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,inp=$(tgt+'In');let v=inp.value;
+  if(k==='ent'){const f=$(tgt+'Form');f.dispatchEvent(new Event('submit',{cancelable:true}));return}
+  if(k==='bk')v=v.slice(0,-1);else if(k==='c')v='';
+  else if(k==='-'){if(tgt==='f')v=v.startsWith('-')?v.slice(1):'-'+v}
+  else if(k==='.'){if(tgt==='f'&&!v.includes('.'))v+=v.replace('-','')?'.':'0.'}
+  else v+=k;
+  inp.value=v;
+});
+/* ---- barcode scanning ---- */
+let inFrame=true;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
+const inClaude=inFrame||!!(window.claude&&window.claude.use);
+let bd=null;try{if('BarcodeDetector' in window)bd=new BarcodeDetector({formats:['itf','code_128','code_39']})}catch(e){bd=null}
+let zr=null;
+function zx(){
+  if(zr)return zr;if(!window.ZXing)return null;
+  const h=new Map();h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.ITF,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39]);
+  h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  zr=new ZXing.MultiFormatReader();zr.setHints(h);return zr;
+}
+function zxDecode(c){
+  const r=zx();if(!r)return null;
+  const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,lum=new Uint8ClampedArray(w*h);
+  for(let i=0,j=0;i<lum.length;i++,j+=4)lum[i]=(d[j]*306+d[j+1]*601+d[j+2]*117)>>10;
+  const src=new ZXing.RGBLuminanceSource(lum,w,h);
+  for(const B of [ZXing.HybridBinarizer,ZXing.GlobalHistogramBinarizer]){try{return r.decode(new ZXing.BinaryBitmap(new B(src))).getText()}catch(e){}}
+  return null;
+}
+async function detect(c){
+  if(bd){try{const r=await bd.detect(c);const hit=r.find(x=>/\d{13}/.test(x.rawValue.replace(/\D/g,'')));if(hit)return hit.rawValue}catch(e){}}
+  return zxDecode(c);
+}
+function parseTicket(t){
+  const d=String(t||'').replace(/\D/g,'');
+  if(d.length<13)return null;
+  return{game:d.slice(0,4),book:d.slice(4,10),ticket:parseInt(d.slice(10,13),10)};
+}
+function addScan(p){
+  const id=p.game+'-'+p.book;
+  for(const pr of PRICES){if(S.tags[pr].includes(id))return{dup:true,price:pr,id}}
+  S.books[S.price].push(p.ticket);S.tags[S.price].push(id);S.hist.push({k:'b',key:S.price});
+  render();flash('tLive');return{dup:false,id};
+}
+function scanText(p,res){
+  return res.dup?`Book ${p.book} is already in the $${res.price} list. Skipped.`:`Added ${p.ticket} to $${S.price} · game ${p.game}, book ${p.book}`;
+}
+const sMsg=t=>{$('scanMsg').textContent=t};
+
+/* handheld scanner (USB or Bluetooth): it types the digits fast and presses Enter */
+function scanned(raw){
+  const p=parseTicket(raw);useTarget('t');
+  if(!p){sMsg('That barcode is not a lottery ticket.');return}
+  sMsg(scanText(p,addScan(p)));
+}
+let kb='',kt=0;
+document.addEventListener('keydown',e=>{
+  if(e.target&&(e.target.id==='tIn'||e.target.id==='fIn'||e.target.type==='date'))return;
+  const now=Date.now();if(now-kt>120)kb='';kt=now;
+  if(e.key==='Enter'){if(kb.replace(/\D/g,'').length>=13){e.preventDefault();scanned(kb)}kb='';return}
+  if(e.key&&e.key.length===1)kb+=e.key;
+});
+
+/* photo mode (works everywhere, used inside the Claude app) */
+const cv=document.createElement('canvas');
+async function loadImg(f){
+  try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){}
+  return await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)});
+}
+function drawRot(img,max,rot){
+  const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,k=Math.min(1,max/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);
+  cv.width=rot?h:w;cv.height=rot?w:h;const x=cv.getContext('2d',{willReadFrequently:true});
+  x.save();if(rot){x.translate(h,0);x.rotate(Math.PI/2)}x.drawImage(img,0,0,w,h);x.restore();return cv;
+}
+$('scanFile').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  sMsg('Reading barcode…');
+  let img;try{img=await loadImg(f)}catch(err){sMsg('Could not open that photo. Try again.');return}
+  let p=null;
+  outer:for(const m of [1600,1000,2400])for(const r of [0,1]){p=parseTicket(await detect(drawRot(img,m,r)));if(p)break outer}
+  if(!p){sMsg(window.ZXing||bd?'Could not read the barcode. Hold the phone closer, keep it steady and try again, or type the number.':'Scanner is still loading. Try again in a moment.');return}
+  sMsg(scanText(p,addScan(p)));
+});
+
+/* live mode (offline version in Safari or Chrome) */
+let stream=null,timer=null,pause=0;
+const V=$('camV'),lc=document.createElement('canvas');
+function camPrices(){$('camPrices').innerHTML=PRICES.map(p=>`<button type="button" data-p="${p}" class="${S.price===p?'on':''}">$${p}</button>`).join('')}
+function camMsg(t){$('camMsg').textContent=t}
+async function startLive(){
+  if(inClaude||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return false;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){stream=null;return false}
+  V.srcObject=stream;$('cam').hidden=false;camPrices();camMsg(`Scanning $${S.price} books. Line up the barcode inside the box.`);
+  try{await V.play()}catch(e){}
+  loop();return true;
+}
+function stopLive(){clearTimeout(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;V.srcObject=null;$('cam').hidden=true}
+async function loop(){
+  if(!stream)return;
+  const vw=V.videoWidth,vh=V.videoHeight;
+  if(vw&&Date.now()>pause){
+    const k=Math.min(1,1280/vw),y=vh*0.3,ch=vh*0.4;
+    lc.width=Math.round(vw*k);lc.height=Math.round(ch*k);
+    lc.getContext('2d',{willReadFrequently:true}).drawImage(V,0,y,vw,ch,0,0,lc.width,lc.height);
+    const p=parseTicket(await detect(lc));
+    if(p){const res=addScan(p);camMsg(scanText(p,res)+(res.dup?'':'. Next book…'));sMsg(scanText(p,res));if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}pause=Date.now()+1500;camPrices()}
+  }
+  timer=setTimeout(loop,200);
+}
+$('camPrices').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.price=+b.dataset.p;render();camPrices();camMsg(`Scanning $${S.price} books`)});
+$('camDone').addEventListener('click',stopLive);
+
+$('scanBtn').addEventListener('click',async()=>{
+  useTarget('t');sMsg('');
+  if(inClaude||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$('scanFile').click();return}
+  if(!(await startLive()))$('scanFile').click();
+});
+
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body></html>
